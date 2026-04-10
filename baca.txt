@@ -1,0 +1,12 @@
+git init
+
+git remote add origin https://github.com/ficky230596/Gis_Peternakan.git
+
+git remote -v
+
+git add .
+
+git commit -m "initial commit GIS Peternakan system"
+
+git branch -M main
+git push -u origin main
