@@ -10,3 +10,9 @@ git commit -m "initial commit GIS Peternakan system"
 
 git branch -M main
 git push -u origin main
+
+push ulang
+
+git add .
+git commit -m "update project"
+git push

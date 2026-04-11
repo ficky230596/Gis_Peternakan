@@ -1,159 +1,168 @@
-// sidebar toggle
-const sidebar = document.getElementById("sidebar");
-const overlay = document.getElementById("sidebarOverlay");
-const hamburger = document.getElementById("btnHamburger");
 
-hamburger?.addEventListener("click", () => {
-  sidebar.classList.toggle("open");
-  overlay.classList.toggle("show");
-  hamburger.classList.toggle("active");
-});
-overlay?.addEventListener("click", () => {
-  sidebar.classList.remove("open");
-  overlay.classList.remove("show");
-  hamburger.classList.remove("active");
-});
 
-// MAP ADMIN
-let map, kabGeo, kecGeo, desaGeo;
+
+// --- LOGIKA PETA ADMIN ---
+let adminMap;
 let peternakanData = [];
-let batasKabLayer, batasKecLayer, batasDesaLayer, layerControl;
-let selectedKecLayer, selectedDesaLayer;
+let batasKabLayer;
+let markerClusterGroup;
 
-const kecSelect = document.getElementById("kecamatanSelect");
-const desaSelect = document.getElementById("desaSelect");
+// --- DEFINISI CUSTOM ICONS ---
+const iconFarmAktif = L.divIcon({
+  html: '<div class="bg-green-600 text-white rounded-full w-8 h-8 flex items-center justify-center border-2 border-white shadow-md hover:scale-110 transition-transform"><i class="fa-solid fa-piggy-bank text-sm"></i></div>',
+  className: '', iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -16]
+});
+const iconFarmNonAktif = L.divIcon({
+  html: '<div class="bg-red-600 text-white rounded-full w-8 h-8 flex items-center justify-center border-2 border-white shadow-md hover:scale-110 transition-transform"><i class="fa-solid fa-piggy-bank text-sm"></i></div>',
+  className: '', iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -16]
+});
 
-async function loadGeo() {
-  const {kab, kec, desa} = await getMinahasaOnly();
-  kabGeo = kab; kecGeo = kec; desaGeo = desa;
+async function initAdminMap() {
+  // Inisialisasi peta utama
+  adminMap = L.map("adminMap", { zoomControl: false }).setView([1.25, 124.85], 10);
 
-  const names = [...new Set(kecGeo.features.map(f => f.properties.NAME_3))].sort();
-  names.forEach(n => {
-    const opt = document.createElement("option"); opt.value=n; opt.textContent=n;
-    kecSelect.appendChild(opt);
+  // Pindahkan tombol + dan - (Zoom) ke kanan bawah
+  L.control.zoom({ position: 'bottomright' }).addTo(adminMap);
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 19
+  }).addTo(adminMap);
+
+  // Ambil batas wilayah dari JSON
+  const { kab, kec } = await getMinahasaOnly();
+
+  batasKabLayer = L.geoJSON(kab, {
+    style: { color: "#ec4899", weight: 2, fillOpacity: 0.05, dashArray: '5, 5' }
+  }).addTo(adminMap);
+
+  // Inisialisasi Group Cluster (Agar tidak tumpang tindih)
+  markerClusterGroup = L.markerClusterGroup({
+    spiderfyOnMaxZoom: true,
+    showCoverageOnHover: false,
+    zoomToBoundsOnClick: true,
+    maxClusterRadius: 40
   });
-  fillDesa();
-}
+  adminMap.addLayer(markerClusterGroup);
 
-function fillDesa() {
-  desaSelect.innerHTML = `<option value="">Semua Desa</option>`;
-  const kec = kecSelect.value;
-  const feats = desaGeo.features.filter(f => !kec || f.properties.NAME_3 === kec);
-  const names = [...new Set(feats.map(f => f.properties.NAME_4))].sort();
-  names.forEach(n => {
-    const opt = document.createElement("option"); opt.value=n; opt.textContent=n;
-    desaSelect.appendChild(opt);
-  });
-}
-
-function initMap() {
-  map = L.map("mapAdmin").setView([1.33, 124.83], 10);
-  const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png");
-  osm.addTo(map);
-  layerControl = L.control.layers({ "OpenStreetMap": osm }, {}).addTo(map);
-}
-
-function drawBatasWilayah() {
-  const styleKab = { color: "#e83e8c", weight: 2, fillOpacity: 0.03 };
-  const styleKec = { color: "#0d6efd", weight: 1.5, fillOpacity: 0.02 };
-  const styleDesa = { color: "#198754", weight: 1, fillOpacity: 0.02 };
-
-  batasKabLayer = L.geoJSON(kabGeo, { style: styleKab }).addTo(map);
-  batasKecLayer = L.geoJSON(kecGeo, { style: styleKec });
-  batasDesaLayer = L.geoJSON(desaGeo, { style: styleDesa });
-
-  layerControl.addOverlay(batasKabLayer, "Batas Kab. Minahasa");
-  layerControl.addOverlay(batasKecLayer, "Batas Kecamatan");
-  layerControl.addOverlay(batasDesaLayer, "Batas Desa");
-
-  map.fitBounds(batasKabLayer.getBounds(), { padding: [24,24] });
-
-  // Legend
-  const legend = L.control({ position: "bottomright" });
-  legend.onAdd = function() {
-    const div = L.DomUtil.create("div", "bg-white p-3 rounded shadow text-xs");
-    div.innerHTML = `
-      <div class="font-semibold mb-1">Legenda Batas</div>
-      <div><span style="display:inline-block;width:10px;height:10px;background:#e83e8c;margin-right:6px;"></span> Kab. Minahasa</div>
-      <div><span style="display:inline-block;width:10px;height:10px;background:#0d6efd;margin-right:6px;"></span> Kecamatan</div>
-      <div><span style="display:inline-block;width:10px;height:10px;background:#198754;margin-right:6px;"></span> Desa</div>
-      <div><span style="display:inline-block;width:10px;height:10px;background:#facc15;margin-right:6px;"></span> Highlight Kecamatan</div>
-      <div><span style="display:inline-block;width:10px;height:10px;background:#f97316;margin-right:6px;"></span> Highlight Desa</div>
-    `;
-    return div;
-  };
-  legend.addTo(map);
-}
-
-function highlightKecamatan(kecName) {
-  if (selectedKecLayer) map.removeLayer(selectedKecLayer);
-  if (!kecName) return;
-
-  const filtered = {
-    type: "FeatureCollection",
-    features: kecGeo.features.filter(f => f.properties.NAME_3 === kecName)
-  };
-
-  selectedKecLayer = L.geoJSON(filtered, {
-    style: { color:"#facc15", weight:3, fillOpacity:0.05 }
-  }).addTo(map);
-
-  map.fitBounds(selectedKecLayer.getBounds(), { padding:[20,20] });
-}
-
-function highlightDesa(desaName) {
-  if (selectedDesaLayer) map.removeLayer(selectedDesaLayer);
-  if (!desaName) return;
-
-  const filtered = {
-    type: "FeatureCollection",
-    features: desaGeo.features.filter(f => f.properties.NAME_4 === desaName)
-  };
-
-  selectedDesaLayer = L.geoJSON(filtered, {
-    style: { color:"#f97316", weight:3, fillOpacity:0.06 }
-  }).addTo(map);
-
-  map.fitBounds(selectedDesaLayer.getBounds(), { padding:[20,20] });
-}
-
-function renderMarkers() {
-  if (window.markerLayer) map.removeLayer(window.markerLayer);
-  window.markerLayer = L.layerGroup().addTo(map);
-
-  const kec = kecSelect.value;
-  const desa = desaSelect.value;
-
-  peternakanData
-    .filter(p => !kec || p.kecamatan===kec)
-    .filter(p => !desa || p.desa===desa)
-    .forEach(p => {
-      const color = p.status === "aktif" ? "green" : "red";
-      const marker = L.circleMarker([p.lat, p.lng], {
-        radius: 8, color, fillColor: color, fillOpacity: .9
-      }).addTo(window.markerLayer);
-
-      marker.bindPopup(`<b>${p.nama}</b><br/>${p.kecamatan} - ${p.desa}<br/>Status: ${p.status}`);
+  // Isi Dropdown Filter Kecamatan (Dengan proteksi Null)
+  const kecSelect = document.getElementById("mapKecamatan");
+  if (kecSelect && kec && kec.features) {
+    const namesKec = [...new Set(kec.features.map(f => f.properties.NAME_3))].sort();
+    namesKec.forEach(n => {
+      const opt = document.createElement("option");
+      opt.value = n;
+      opt.textContent = n;
+      kecSelect.appendChild(opt);
     });
+  }
+}
+
+function renderMapMarkers() {
+  if (!markerClusterGroup) return;
+  markerClusterGroup.clearLayers();
+
+  // Ambil value dari filter dengan proteksi
+  const elSearch = document.getElementById("mapSearch");
+  const elKec = document.getElementById("mapKecamatan");
+  const elStatus = document.getElementById("mapStatus");
+
+  const q = elSearch ? elSearch.value.toLowerCase() : "";
+  const k = elKec ? elKec.value : "";
+  const s = elStatus ? elStatus.value : "";
+
+  // Filter Data
+  const filtered = peternakanData.filter(p => {
+    const matchQ = !q || p.nama.toLowerCase().includes(q) || (p.pemilik && p.pemilik.toLowerCase().includes(q));
+    const matchK = !k || p.kecamatan === k;
+    const matchS = !s || p.status === s;
+    return matchQ && matchK && matchS;
+  });
+
+  const latLngs = [];
+
+  filtered.forEach(p => {
+    const mIcon = p.status === "aktif" ? iconFarmAktif : iconFarmNonAktif;
+    const marker = L.marker([p.lat, p.lng], { icon: mIcon });
+
+    const statusBg = p.status === 'aktif' ? 'bg-green-500' : 'bg-red-500';
+    const statusTxt = p.status === 'aktif' ? 'Aktif' : 'Tidak Aktif';
+
+    // Logika gambar Cover Popup
+    let imgCover = "https://via.placeholder.com/250x120?text=Tanpa+Foto";
+    if (p.foto) {
+      const fotos = p.foto.split(',');
+      if (fotos[0].trim()) imgCover = `../${fotos[0].trim()}`;
+    }
+
+    // Template Popup Map Admin
+    const popupContent = `
+      <div class="flex flex-col bg-white overflow-hidden rounded-xl">
+        <div class="h-24 w-full bg-cover bg-center relative" style="background-image: url('${imgCover}')">
+          <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+          <div class="absolute bottom-2 left-3 right-2">
+            <h3 class="text-white font-bold text-sm leading-tight shadow-sm">${p.nama}</h3>
+          </div>
+          <span class="absolute top-2 right-2 ${statusBg} text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shadow-md">${statusTxt}</span>
+        </div>
+        <div class="p-3 text-xs text-gray-700 space-y-1 bg-white">
+          <p><i class="fa-solid fa-user text-gray-400 w-4 text-center"></i> <b>Pemilik:</b> ${p.pemilik || '-'}</p>
+          <p><i class="fa-solid fa-map-pin text-gray-400 w-4 text-center"></i> <b>Kec:</b> ${p.kecamatan}</p>
+          <p><i class="fa-solid fa-piggy-bank text-gray-400 w-4 text-center"></i> <b>Jumlah:</b> <span class="font-bold text-blue-600">${p.jumlah_ternak}</span></p>
+          <div class="mt-3 pt-2 border-t border-gray-100 text-center">
+             <a href="peternakan.php" class="text-[10px] text-pink-600 font-bold hover:underline">Kelola Data Ini &rarr;</a>
+          </div>
+        </div>
+      </div>
+    `;
+
+    marker.bindPopup(popupContent);
+    markerClusterGroup.addLayer(marker);
+    latLngs.push([p.lat, p.lng]);
+  });
+
+  // Mengatur fokus (zoom) kamera peta otomatis
+  if (latLngs.length > 0 && (q || k || s)) {
+    const bounds = L.latLngBounds(latLngs);
+    adminMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+  } else if (!q && !k && !s && batasKabLayer) {
+    adminMap.fitBounds(batasKabLayer.getBounds(), { padding: [20, 20] });
+  }
 }
 
 async function init() {
-  await loadGeo();
-  initMap();
-  drawBatasWilayah();
+  try {
+    // 1. Render Layer Peta & Poligon Batas
+    await initAdminMap();
 
-  const res = await axios.get("../api/get_peternakan.php");
-  peternakanData = res.data;
-  renderMarkers();
+    // 2. Ambil data peternakan dari API
+    const res = await axios.get("../api/get_peternakan.php");
+    peternakanData = res.data;
 
-  kecSelect.onchange = () => { 
-    fillDesa(); renderMarkers(); 
-    highlightKecamatan(kecSelect.value);
-  };
+    // 3. Pasang marker ke dalam peta
+    renderMapMarkers();
 
-  desaSelect.onchange = () => { 
-    renderMarkers(); 
-    highlightDesa(desaSelect.value);
-  };
+    // 4. Event Listener untuk interaksi Input Filter
+    const elSearch = document.getElementById("mapSearch");
+    const elKec = document.getElementById("mapKecamatan");
+    const elStatus = document.getElementById("mapStatus");
+    const btnReset = document.getElementById("btnResetMap");
+
+    if (elSearch) elSearch.addEventListener("input", renderMapMarkers);
+    if (elKec) elKec.addEventListener("change", renderMapMarkers);
+    if (elStatus) elStatus.addEventListener("change", renderMapMarkers);
+
+    if (btnReset) {
+      btnReset.addEventListener("click", () => {
+        if (elSearch) elSearch.value = "";
+        if (elKec) elKec.value = "";
+        if (elStatus) elStatus.value = "";
+        renderMapMarkers();
+      });
+    }
+
+  } catch (error) {
+    console.error("Gagal load Map Admin:", error);
+  }
 }
+
 init();
