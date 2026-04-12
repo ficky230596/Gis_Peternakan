@@ -14,5 +14,5 @@ git push -u origin main
 push ulang
 
 git add .
-git commit -m "update ikon"
+git commit -m "update Penjelasan"
 git push
