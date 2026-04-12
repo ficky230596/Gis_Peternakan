@@ -30,7 +30,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         recentTable.innerHTML += `
            <tr class="hover:bg-gray-50 transition-colors">
-             <td class="py-3 px-4 font-bold text-gray-700"><i class="fa-solid fa-cow text-pink-500 mr-2"></i>${d.nama}</td>
+             <td class="py-3 px-4 font-bold text-gray-700"><i class="fa-solid fa-piggy-bank text-pink-500 mr-2"></i>${d.nama}</td>
              <td class="py-3 px-4 text-gray-600">${d.kecamatan}</td>
              <td class="py-3 px-4 text-center font-bold">${d.jumlah_ternak}</td>
              <td class="py-3 px-4 text-center">${badge}</td>

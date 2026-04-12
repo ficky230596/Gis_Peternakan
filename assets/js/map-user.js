@@ -21,11 +21,11 @@ const iconTarget = L.divIcon({
   className: '', iconSize: [40, 40], iconAnchor: [20, 40], popupAnchor: [0, -40]
 });
 const iconFarmAktif = L.divIcon({
-  html: '<div class="bg-green-600 text-white rounded-full w-8 h-8 flex items-center justify-center border-2 border-white shadow-md hover:scale-110 transition-transform"><i class="fa-solid fa-cow text-sm"></i></div>',
+  html: '<div class="bg-green-600 text-white rounded-full w-8 h-8 flex items-center justify-center border-2 border-white shadow-md hover:scale-110 transition-transform"><i class="fa-solid fa-piggy-bank text-sm"></i></div>',
   className: '', iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -16]
 });
 const iconFarmNonAktif = L.divIcon({
-  html: '<div class="bg-red-600 text-white rounded-full w-8 h-8 flex items-center justify-center border-2 border-white shadow-md hover:scale-110 transition-transform"><i class="fa-solid fa-cow text-sm"></i></div>',
+  html: '<div class="bg-red-600 text-white rounded-full w-8 h-8 flex items-center justify-center border-2 border-white shadow-md hover:scale-110 transition-transform"><i class="fa-solid fa-piggy-bank text-sm"></i></div>',
   className: '', iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -16]
 });
 
@@ -157,7 +157,7 @@ function renderMarkers() {
         <div class="p-3 text-xs text-gray-700 space-y-1">
           <p><i class="fa-solid fa-user text-gray-400 w-4 text-center"></i> <b>Pemilik:</b> ${p.pemilik || '-'}</p>
           <p><i class="fa-solid fa-phone text-gray-400 w-4 text-center"></i> <b>No HP:</b> ${p.no_hp || '-'}</p>
-          <p><i class="fa-solid fa-cow text-gray-400 w-4 text-center"></i> <b>Populasi:</b> <span class="font-bold text-blue-600">${p.jumlah_ternak || 0} Ekor</span></p>
+          <p><i class="fa-solid fa-piggy-bank text-gray-400 w-4 text-center"></i> <b>Populasi:</b> <span class="font-bold text-blue-600">${p.jumlah_ternak || 0} Ekor</span></p>
         </div>
         <button onclick='showFarmDetail(${JSON.stringify(p).replace(/'/g, "&apos;")})' class="w-full bg-pink-600 hover:bg-pink-700 text-white font-bold py-2 text-xs transition-colors">
           Lihat Info Lengkap & Rute &rarr;
@@ -205,7 +205,7 @@ function renderFarmList(data) {
     div.className = "bg-white p-4 rounded-2xl shadow-sm border border-gray-100 cursor-pointer hover:shadow-md hover:border-pink-300 transition-all duration-300 transform hover:-translate-y-0.5 group flex gap-3 items-center";
     div.innerHTML = `
       <div class="w-12 h-12 rounded-xl border-2 ${iconBorder} flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-        <i class="fa-solid fa-cow text-xl"></i>
+        <i class="fa-solid fa-piggy-bank text-xl"></i>
       </div>
       <div class="flex-1 min-w-0">
         <div class="flex justify-between items-start mb-0.5">
@@ -242,7 +242,7 @@ function showFarmDetail(p) {
   }
 
   Swal.fire({
-    title: `<div class="text-2xl font-extrabold text-gray-800 border-b border-gray-100 pb-3"><i class="fa-solid fa-cow text-pink-500 mr-2"></i>${p.nama}</div>`,
+    title: `<div class="text-2xl font-extrabold text-gray-800 border-b border-gray-100 pb-3"><i class="fa-solid fa-piggy-bank text-pink-500 mr-2"></i>${p.nama}</div>`,
     html: `
       <div class="text-left mt-4 text-sm font-sans">
         <div class="grid grid-cols-2 gap-3 bg-gray-50 p-4 rounded-xl border border-gray-100 mb-2">
@@ -256,7 +256,7 @@ function showFarmDetail(p) {
                  <p class="text-[10px] text-blue-400 uppercase font-bold mb-0.5"><i class="fa-solid fa-layer-group mr-1"></i>Populasi</p>
                 <p class="font-extrabold text-blue-700 text-lg">${p.jumlah_ternak || 0} <span class="text-sm font-semibold">Ekor</span></p>
              </div>
-             <i class="fa-solid fa-cow text-blue-200 text-3xl"></i>
+             <i class="fa-solid fa-piggy-bank text-blue-200 text-3xl"></i>
           </div>
           
           <div class="col-span-2"><p class="text-[10px] text-gray-400 uppercase font-bold mb-0.5 mt-2"><i class="fa-solid fa-home mr-1"></i>Alamat Lengkap</p><p class="font-semibold text-gray-700">${p.alamat || '-'}</p></div>
