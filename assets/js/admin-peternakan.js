@@ -101,39 +101,64 @@ function fillDesa(kecName = "") {
   });
 }
 
+// Buat fungsi baru untuk memproses titik lokasi secara otomatis (dipakai oleh map & input manual)
+async function prosesLokasi(lat, lng) {
+  if (!(await isInsideMinahasa(lat, lng))) {
+    Swal.fire("Lokasi Tidak Valid", "Silakan tandai titik di dalam wilayah Kabupaten Minahasa.", "warning");
+    return;
+  }
+
+  // Update peta & marker
+  if (!pickMarker) pickMarker = L.marker([lat, lng]).addTo(mapPick);
+  pickMarker.setLatLng([lat, lng]);
+  mapPick.setView([lat, lng], 15);
+
+  // Set nilai ke input
+  els.lat.value = lat;
+  els.lng.value = lng;
+
+  // Animasi loading pencarian alamat
+  Swal.fire({ title: 'Menganalisis Titik...', toast: true, position: 'top-end', showConfirmButton: false, didOpen: () => Swal.showLoading() });
+
+  // Cari kecamatan dan desa berdasarkan GeoJSON Minahasa
+  const wilayah = await matchWilayah(lat, lng);
+  if (wilayah.kec) {
+    els.kecamatan.value = wilayah.kec;
+    fillDesa(wilayah.kec);
+    setTimeout(() => { els.desa.value = wilayah.desa; }, 100);
+  }
+
+  // Cari detail alamat via API (OpenStreetMap Nominatim)
+  els.alamat.value = "Sedang mencari detail alamat...";
+  els.alamat.value = await reverseGeocode(lat, lng);
+  Swal.close();
+}
+
 function initMapPick() {
   mapPick = L.map("mapPick").setView([1.33, 124.83], 10);
   L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(mapPick);
 
+  // 1. Trigger saat peta diklik (seperti aslinya)
   mapPick.on("click", async (e) => {
     const { lat, lng } = e.latlng;
-
-    if (!(await isInsideMinahasa(lat, lng))) {
-      Swal.fire("Lokasi Tidak Valid", "Silakan tandai titik di dalam wilayah Kabupaten Minahasa.", "warning");
-      return;
-    }
-
-    if (!pickMarker) pickMarker = L.marker([lat, lng]).addTo(mapPick);
-    pickMarker.setLatLng([lat, lng]);
-
-    els.lat.value = lat;
-    els.lng.value = lng;
-
-    // Pop-up Toast Loading Pojok Kanan Atas
-    Swal.fire({ title: 'Menganalisis Titik...', toast: true, position: 'top-end', showConfirmButton: false, didOpen: () => Swal.showLoading() });
-
-    const wilayah = await matchWilayah(lat, lng);
-    if (wilayah.kec) {
-      els.kecamatan.value = wilayah.kec;
-      fillDesa(wilayah.kec);
-      setTimeout(() => { els.desa.value = wilayah.desa; }, 100);
-    }
-
-    els.alamat.value = "Sedang mencari detail alamat...";
-    els.alamat.value = await reverseGeocode(lat, lng);
-    Swal.close();
+    await prosesLokasi(lat, lng);
   });
 }
+
+// 2. Trigger saat Latitude atau Longitude diketik manual (setelah selesai ketik/pindah kolom)
+function handleInputManual() {
+  const inputLat = parseFloat(els.lat.value);
+  const inputLng = parseFloat(els.lng.value);
+
+  // Jika input bukan angka (kosong/salah ketik), abaikan
+  if (!isNaN(inputLat) && !isNaN(inputLng)) {
+    prosesLokasi(inputLat, inputLng);
+  }
+}
+
+// Pasang event "change" agar saat user selesai ngetik dan klik ke luar kolom, datanya ke proses
+els.lat.addEventListener("change", handleInputManual);
+els.lng.addEventListener("change", handleInputManual);
 
 // Tambahkan parameter showLoading = true. Agar bisa dipanggil diam-diam saat save selesai
 async function loadTable(showLoading = true) {

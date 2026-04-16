@@ -234,9 +234,12 @@ function showFarmDetail(p) {
   let imgHTML = "";
   if (p.foto) {
     const fotos = p.foto.split(',');
-    imgHTML = `<div class="flex gap-2 mt-4 overflow-x-auto pb-2 snap-x">`;
+    imgHTML = `<div class="flex gap-2 mt-4 overflow-x-auto pb-2 snap-x custom-scrollbar">`;
     fotos.forEach(ft => {
-      if (ft.trim()) imgHTML += `<img src="${ft.trim()}" class="snap-center shrink-0 w-32 h-24 object-cover rounded-xl shadow-sm border border-gray-200"/>`;
+      if (ft.trim()) {
+        const urlFoto = ft.trim();
+        imgHTML += `<img src="${urlFoto}" onclick="previewImage('${urlFoto}')" title="Klik untuk memperbesar" class="snap-center shrink-0 w-32 h-24 object-cover rounded-xl shadow-sm border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"/>`;
+      }
     });
     imgHTML += `</div>`;
   }
@@ -496,3 +499,41 @@ async function init() {
 }
 
 init();
+
+// Fungsi untuk memunculkan foto full screen (Lightbox)
+window.previewImage = function (url) {
+  // Buat elemen overlay hitam transparan
+  const overlay = document.createElement("div");
+  overlay.className = "fixed inset-0 z-[99999] bg-black/90 flex justify-center items-center backdrop-blur-sm cursor-pointer p-4 animate__animated animate__fadeIn animate__faster";
+
+  // Buat elemen gambar
+  const img = document.createElement("img");
+  img.src = url;
+  img.className = "max-w-full max-h-full rounded-2xl shadow-2xl cursor-default object-contain scale-95 transition-transform duration-300";
+
+  // Buat tombol tutup (X)
+  const closeBtn = document.createElement("button");
+  closeBtn.className = "absolute top-6 right-6 text-white bg-white/20 hover:bg-white/40 rounded-full w-10 h-10 flex items-center justify-center transition-colors backdrop-blur-md";
+  closeBtn.innerHTML = '<i class="fa-solid fa-times text-xl"></i>';
+
+  // Logika untuk menutup overlay
+  const closeOverlay = () => {
+    overlay.classList.replace("animate__fadeIn", "animate__fadeOut");
+    setTimeout(() => overlay.remove(), 300); // Hapus elemen setelah animasi selesai
+  };
+
+  // Tutup jika klik latar hitam atau tombol X
+  overlay.onclick = (e) => {
+    if (e.target === overlay || e.target === closeBtn || closeBtn.contains(e.target)) {
+      closeOverlay();
+    }
+  };
+
+  // Tampilkan ke layar
+  overlay.appendChild(img);
+  overlay.appendChild(closeBtn);
+  document.body.appendChild(overlay);
+
+  // Sedikit animasi membesar saat gambar muncul
+  setTimeout(() => img.classList.replace("scale-95", "scale-100"), 50);
+};

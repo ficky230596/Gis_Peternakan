@@ -143,8 +143,8 @@ if (!isset($_SESSION["admin_id"])) {
                 </select></div>
             </div>
             <div class="grid grid-cols-2 gap-3">
-              <div><label class="text-xs font-bold text-gray-500 uppercase">Latitude</label><input id="lat" class="w-full border-2 rounded-lg px-3 py-2 mt-1 bg-gray-100" readonly></div>
-              <div><label class="text-xs font-bold text-gray-500 uppercase">Longitude</label><input id="lng" class="w-full border-2 rounded-lg px-3 py-2 mt-1 bg-gray-100" readonly></div>
+              <div><label class="text-xs font-bold text-gray-500 uppercase">Latitude</label><input id="lat" class="w-full border-2 rounded-lg px-3 py-2 mt-1 bg-gray-100 focus:border-pink-500 outline-none"></div>
+              <div><label class="text-xs font-bold text-gray-500 uppercase">Longitude</label><input id="lng" class="w-full border-2 rounded-lg px-3 py-2 mt-1 bg-gray-100 focus:border-pink-500 outline-none"></div>
             </div>
             <div class="mt-2 flex-1 flex flex-col">
               <label class="text-xs font-bold text-pink-600 uppercase mb-2 block"><i class="fa-solid fa-location-dot"></i> Tandai Lokasi di Peta</label>
